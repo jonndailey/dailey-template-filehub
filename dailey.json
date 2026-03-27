@@ -1,0 +1,9 @@
+{
+  "name": "File Hub",
+  "description": "File manager with upload, preview, and sharing. Uses database + S3 storage.",
+  "icon": "upload-cloud",
+  "category": "tools",
+  "services": { "database": true, "storage": true, "auth": false },
+  "repo": "https://github.com/jonndailey/dailey-template-filehub.git",
+  "branch": "main"
+}
