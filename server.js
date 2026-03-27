@@ -10,6 +10,7 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const APP_NAME = process.env.APP_NAME || 'File Hub';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'changeme';
 
 // S3/R2 config (injected by Dailey OS)
 const s3 = new S3Client({
@@ -131,6 +132,58 @@ function layout(title, content) {
 </body>
 </html>`;
 }
+
+// --- AUTH ---
+app.use(express.urlencoded({ extended: true }));
+
+function requireAuth(req, res, next) {
+  if (req.path === '/login' || req.path === '/health') return next();
+  if (req.cookies && req.cookies.filehub_auth === '1') return next();
+  // Check cookie manually (no cookie-parser dependency)
+  const cookie = req.headers.cookie || '';
+  if (cookie.includes('filehub_auth=1')) return next();
+  res.redirect('/login');
+}
+
+app.get('/login', (req, res) => {
+  const error = req.query.error ? '<div style="background:#fef2f2;color:#dc2626;padding:10px 14px;border-radius:8px;margin-bottom:16px;font-size:14px;">Invalid password.</div>' : '';
+  res.send(layout('Login', `
+    <div style="max-width:380px;margin:80px auto;">
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:40px;">
+        <div style="text-align:center;margin-bottom:24px;">
+          <div style="font-size:40px;margin-bottom:8px;">\u{1F4C1}</div>
+          <h1 style="font-size:22px;font-weight:700;color:#1e293b;">File Hub</h1>
+          <p style="font-size:14px;color:#94a3b8;margin-top:4px;">Enter your password to continue</p>
+        </div>
+        ${error}
+        <form method="POST" action="/login">
+          <input type="password" name="password" placeholder="Password" required autofocus
+            style="width:100%;padding:12px 14px;border:1px solid #d1d5db;border-radius:8px;font-size:15px;margin-bottom:16px;box-sizing:border-box;" />
+          <button type="submit" style="width:100%;padding:12px;background:#6366f1;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;">
+            Sign In
+          </button>
+        </form>
+        <p style="text-align:center;margin-top:16px;font-size:12px;color:#94a3b8;">
+          Find your password in the Dailey OS dashboard under App Credentials.
+        </p>
+      </div>
+    </div>`));
+});
+
+app.post('/login', (req, res) => {
+  if (req.body.password === ADMIN_PASSWORD) {
+    res.setHeader('Set-Cookie', 'filehub_auth=1; Path=/; HttpOnly; SameSite=Strict; Max-Age=604800');
+    return res.redirect('/');
+  }
+  res.redirect('/login?error=1');
+});
+
+app.get('/logout', (req, res) => {
+  res.setHeader('Set-Cookie', 'filehub_auth=; Path=/; HttpOnly; Max-Age=0');
+  res.redirect('/login');
+});
+
+app.use(requireAuth);
 
 // --- ROUTES ---
 
