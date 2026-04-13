@@ -5,5 +5,8 @@
   "category": "tools",
   "services": { "database": true, "storage": true, "auth": false },
   "repo": "https://github.com/jonndailey/dailey-template-filehub.git",
-  "branch": "main"
+  "branch": "main",
+  "env": {
+    "ADMIN_PASSWORD": { "autoGenerate": true, "length": 24, "label": "Admin login password" }
+  }
 }
